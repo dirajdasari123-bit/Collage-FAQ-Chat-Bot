@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>College FAQ Chatbot</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #eef2ff;
+    color: #222;
+}
+
+header {
+    background: linear-gradient(135deg, #4338ca, #7c3aed);
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+header h1 {
+    margin: 0;
+}
+
+.container {
+    max-width: 850px;
+    margin: 25px auto;
+    padding: 20px;
+}
+
+.chatbox {
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px #0002;
+    overflow: hidden;
+}
+
+.chat-header {
+    background: #4338ca;
+    color: white;
+    padding: 15px;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+#aiStatus {
+    font-size: 12px;
+    font-weight: normal;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #ffffff26;
+    white-space: nowrap;
+}
+
+#aiStatus.online {
+    background: #16a34a;
+}
+
+#aiStatus.fallback {
+    background: #d97706;
+}
+
+.message.thinking {
+    font-style: italic;
+    opacity: 0.75;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#chatMessages {
+    height: 380px;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.message {
+    padding: 12px 16px;
+    border-radius: 15px;
+    max-width: 85%;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.bot {
+    background: #e8eaff;
+    align-self: flex-start;
+}
+
+.user {
+    background: #4338ca;
+    color: white;
+    align-self: flex-end;
+}
+
+.input-area {
+    display: flex;
+    padding: 15px;
+    gap: 10px;
+    border-top: 1px solid #ddd;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+button {
+    padding: 12px 18px;
+    background: #4338ca;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #312e81;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid #a5b4fc;
+    outline-offset: 2px;
+}
+
+.categories {
+    margin-top: 20px;
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+}
+
+select {
+    padding: 12px;
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 15px;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.dark {
+    background: #121827;
+    color: white;
+}
+
+.dark .chatbox,
+.dark .categories {
+    background: #1e293b;
+}
+
+.dark .bot {
+    background: #334155;
+    color: white;
+}
+
+.dark input,
+.dark select {
+    background: #334155;
+    color: white;
+    border-color: #64748b;
+}
+
+.dark .input-area {
+    border-color: #475569;
+}
+
+@media (max-width: 600px) {
+    .container {
+        margin: 10px auto;
+        padding: 10px;
+    }
+
+    header h1 {
+        font-size: 23px;
+    }
+
+    #chatMessages {
+        height: 350px;
+    }
+
+    .actions {
+        flex-wrap: wrap;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🎓 College FAQ Chatbot</h1>
+    <p>Your Smart Campus Information Assistant</p>
+</header>
+
+<div class="container">
+
+    <div class="chatbox">
+
+        <div class="chat-header">
+            <span>🤖 College AI Assistant</span>
+            <span id="aiStatus">Checking AI...</span>
+        </div>
+
+        <div id="chatMessages" role="log"
+             aria-label="Chat conversation">
+        </div>
+
+        <form class="input-area" id="chatForm">
+            <input
+                id="userInput"
+                type="text"
+                placeholder="Ask anything about college..."
+                aria-label="Your college question"
+                autocomplete="off"
+            >
+
+            <button type="submit" id="sendBtn">Send ➤</button>
+        </form>
+
+    </div>
+
+    <div class="categories">
+
+        <h3>📚 Explore College Information</h3>
+
+        <select id="topicSelect"
+                aria-label="Select college topic">
+            <option value="">Select a topic</option>
+        </select>
+
+        <div class="actions">
+            <button type="button" id="clearBtn">
+                🗑 Clear Chat
+            </button>
+
+            <button type="button" id="themeBtn">
+                🌙 Dark Mode
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+// =========================================
+// COLLEGE INFORMATION DATABASE
+// =========================================
+
+const courses = [
+    "Mechanical Engineering",
+    "CSE",
+    "CSM",
+    "CSC",
+    "CSO",
+    "ECE",
+    "Civil Engineering",
+    "CSD",
+    "B-Pharmacy",
+    "EEE"
+];
+
+const placements = {
+    cognizant: 178,
+    infosys: 180,
+    amazon: 90,
+    microsoft: 100
+};
+
+const collegeInfo = {
+
+    fees: {
+        title: "Fees and Payment Dates",
+        keywords: [
+            "fee", "fees", "payment",
+            "tuition", "deadline", "last date"
+        ],
+        answer:
+            "FEE INFORMATION:\n\n" +
+            "Contact the accounts department " +
+            "for fee details and payment dates."
+    },
+
+    facilities: {
+        title: "College Facilities",
+        keywords: [
+            "facility", "facilities", "amenities"
+        ],
+        answer:
+            "The official list of college facilities " +
+            "has not been added yet."
+    },
+
+    infrastructure: {
+        title: "Infrastructure",
+        keywords: [
+            "infrastructure", "buildings",
+            "campus", "classrooms", "auditorium"
+        ],
+        answer:
+            "Details about college buildings, classrooms " +
+            "and campus infrastructure will be updated soon."
+    },
+
+    timetable: {
+        title: "Class Timetable",
+        keywords: [
+            "timetable", "time table",
+            "schedule", "class schedule", "periods"
+        ],
+        answer:
+            "CLASS TIMETABLE:\n\n" +
+            "Class timetables depend on your course, " +
+            "year and section. Contact your class coordinator."
+    },
+
+    certificates: {
+        title: "Certificates",
+        keywords: [
+            "certificate", "certificates",
+            "bonafide", "transfer certificate",
+            "study certificate"
+        ],
+        answer:
+            "For bonafide, transfer and study certificates, " +
+            "please contact the administration office."
+    },
+
+    placements: {
+        title: "Placements",
+        keywords: [
+            "placement", "placements", "company",
+            "companies", "recruitment", "jobs",
+            "internship", "salary package",
+            "cognizant", "infosys", "amazon", "microsoft"
+        ],
+        answer:
+            "CAMPUS PLACEMENTS:\n\n" +
+            `Cognizant: ${placements.cognizant} students\n` +
+            `Infosys: ${placements.infosys} students\n` +
+            `Amazon: ${placements.amazon} students\n` +
+            `Microsoft: ${placements.microsoft} students`
+    },
+
+    transport: {
+        title: "Transport",
+        keywords: [
+            "transport", "bus", "buses",
+            "bus route", "pickup"
+        ],
+        answer:
+            "Please contact the transport department for " +
+            "bus routes, pickup points and transportation fees."
+    },
+
+    faculty: {
+        title: "Faculty",
+        keywords: [
+            "faculty", "teachers",
+            "professors", "lecturers",
+            "hod", "principal"
+        ],
+        answer:
+            "Department-wise faculty names and HOD details " +
+            "will be updated soon."
+    },
+
+    timings: {
+        title: "College Timings",
+        keywords: [
+            "timing", "timings", "college time",
+            "college timing", "college timings",
+            "opening", "closing",
+            "opening time", "closing time",
+            "college hours", "working hours"
+        ],
+        answer:
+            "COLLEGE TIMINGS:\n\n" +
+            "9:00 AM to 4:00 PM"
+    },
+
+    courses: {
+        title: "Courses Offered",
+        keywords: [
+            "course", "courses", "branch",
+            "branches", "department", "departments",
+            "degree", "btech",
+            "mechanical", "cse", "csm", "csc",
+            "cso", "ece", "civil", "csd",
+            "b pharmacy", "bpharmacy",
+            "b pharma", "pharmacy", "eee"
+        ],
+        answer:
+            "COURSES OFFERED:\n\n" +
+            courses.map((course, i) =>
+                `${i + 1}. ${course}`
+            ).join("\n")
+    },
+
+    sports: {
+        title: "Sports Activities",
+        keywords: [
+            "sport", "sports", "volleyball",
+            "koko", "kho kho", "badminton",
+            "games", "cricket", "football", "athletics"
+        ],
+        answer:
+            "SPORTS ACTIVITIES:\n\n" +
+            "1. Volleyball\n" +
+            "2. Kho-Kho\n" +
+            "3. Badminton\n" +
+            "4. Other sports activities"
+    },
+
+    cultural: {
+        title: "Cultural Activities",
+        keywords: [
+            "cultural", "fest", "fests",
+            "festival", "festivals",
+            "celebration", "events",
+            "dance", "music", "annual day", "singing"
+        ],
+        answer:
+            "CULTURAL ACTIVITIES:\n\n" +
+            "1. College Fests\n" +
+            "2. Festival Celebrations\n" +
+            "3. Cultural Events"
+    },
+
+    library: {
+        title: "Library",
+        keywords: [
+            "library", "books",
+            "reading room", "librarian",
+            "digital library"
+        ],
+        answer:
+            "Library timings, available resources and " +
+            "book-borrowing rules will be updated soon."
+    },
+
+    hostel: {
+        title: "Hostel Facilities",
+        keywords: [
+            "hostel", "accommodation",
+            "mess", "hostel room",
+            "hostel food"
+        ],
+        answer:
+            "Hostel availability, fees, accommodation " +
+            "and mess details have not been confirmed yet."
+    },
+
+    aiTeaching: {
+        title: "AI-Based Teaching",
+        keywords: [
+            "ai teaching", "ai based teaching",
+            "smart classroom",
+            "digital teaching",
+            "artificial intelligence teaching"
+        ],
+        answer:
+            "Information about AI-supported teaching, " +
+            "digital learning and smart classrooms " +
+            "will be updated soon."
+    },
+
+    labs: {
+        title: "College Laboratories",
+        keywords: [
+            "lab", "labs", "laboratory",
+            "laboratories", "python lab",
+            "ai lab", "ai labs",
+            "artificial intelligence lab",
+            "c language", "programming lab",
+            "computer lab", "physics lab",
+            "chemistry lab", "machine learning lab",
+            "ml lab", "robotics lab"
+        ],
+        answer:
+            "COLLEGE LABORATORIES:\n\n" +
+            "1. Artificial Intelligence Lab\n" +
+            "2. Python Programming Lab\n" +
+            "3. C Language Programming Lab"
+    },
+
+    clubs: {
+        title: "Student Clubs",
+        keywords: [
+            "club", "clubs", "airis",
+            "radio club", "fine arts",
+            "coding club", "technical club",
+            "nss", "student activities"
+        ],
+        answer:
+            "STUDENT CLUBS:\n\n" +
+            "1. Airis Radio Club\n" +
+            "2. Fine Arts Club\n" +
+            "3. Other Student Clubs"
+    },
+
+    exams: {
+        title: "Examinations",
+        keywords: [
+            "exam", "exams", "examination",
+            "semester", "semesters",
+            "mid", "mids", "internal",
+            "results", "hall ticket"
+        ],
+        answer:
+            "EXAMINATION SYSTEM:\n\n" +
+            "2 semesters every year.\n" +
+            "2 mid-examinations per semester.\n" +
+            "Total: 4 mids per year.\n\n" +
+            "More information will be updated " +
+            "once college starts."
+    },
+
+    admissions: {
+        title: "Admissions",
+        keywords: [
+            "admission", "admissions",
+            "apply", "application",
+            "eligibility"
+        ],
+        answer:
+            "Please contact the admission office for " +
+            "eligibility, documents and application dates."
+    },
+
+    scholarships: {
+        title: "Scholarships",
+        keywords: [
+            "scholarship", "scholarships",
+            "financial aid", "fee reimbursement"
+        ],
+        answer:
+            "Scholarship eligibility, deadlines and " +
+            "application procedures will be updated soon."
+    },
+
+    attendance: {
+        title: "Attendance",
+        keywords: [
+            "attendance", "attendence",
+            "percentage", "75 percent",
+            "minimum attendance", "leave", "absent"
+        ],
+        answer:
+            "ATTENDANCE:\n\n" +
+            "Minimum 75% attendance is mandatory."
+    },
+
+    contact: {
+        title: "Contact Information",
+        keywords: [
+            "contact", "phone number",
+            "email", "address", "location"
+        ],
+        answer:
+            "Official college contact details " +
+            "will be updated soon."
+    }
+
+};
+
+
+// =========================================
+// CHATBOT FUNCTIONS
+// =========================================
+
+const chatMessages =
+    document.getElementById("chatMessages");
+
+const userInput =
+    document.getElementById("userInput");
+
+const topicSelect =
+    document.getElementById("topicSelect");
+
+const sendBtn =
+    document.getElementById("sendBtn");
+
+const aiStatus =
+    document.getElementById("aiStatus");
+
+// Conversation history for multi-turn Gemini AI replies
+let chatHistory = [];
+let aiConfigured = false;
+
+// Check backend Gemini API status
+async function checkAIStatus() {
+    try {
+        const res = await fetch("/api/status");
+        if (!res.ok) {
+            throw new Error("Status unavailable");
+        }
+        const data = await res.json();
+        aiConfigured = Boolean(data.configured);
+        if (aiConfigured) {
+            aiStatus.textContent = "● Gemini AI Live";
+            aiStatus.className = "online";
+            aiStatus.title = "Connected to " + data.model;
+        } else {
+            aiStatus.textContent = "● FAQ Mode (Add API Key)";
+            aiStatus.className = "fallback";
+            aiStatus.title = "Put your Gemini API key in gemini_key.txt to enable live AI";
+        }
+    } catch {
+        aiConfigured = false;
+        aiStatus.textContent = "● Offline FAQ Mode";
+        aiStatus.className = "fallback";
+        aiStatus.title = "Run python server.py to enable Gemini AI";
+    }
+}
+
+checkAIStatus();
+
+
+// Normalize questions
+function normalize(text) {
+    return text.toLowerCase()
+        .replace(/[^a-z0-9 ]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+
+// Display message
+function addMessage(message, sender, extraClass) {
+
+    const bubble = document.createElement("div");
+
+    bubble.className = "message " + sender +
+        (extraClass ? " " + extraClass : "");
+
+    // textContent prevents user text from
+    // being interpreted as HTML.
+    bubble.textContent = message;
+
+    chatMessages.appendChild(bubble);
+
+    chatMessages.scrollTop =
+        chatMessages.scrollHeight;
+
+    return bubble;
+}
+
+
+// Find answer
+function getAnswer(question) {
+
+    const text = normalize(question);
+
+    if (["hi", "hello", "hey"].includes(text)) {
+        return "Hello! How can I help you today?";
+    }
+
+    if (["bye", "goodbye"].includes(text)) {
+        return "Thank you! Have a wonderful day!";
+    }
+
+    let bestTopic = null;
+    let bestScore = 0;
+
+    for (const topic of Object.values(collegeInfo)) {
+
+        let score = 0;
+
+        for (const keyword of topic.keywords) {
+
+            const key = normalize(keyword);
+
+            // Match whole words or phrases.
+            if ((" " + text + " ").includes(
+                " " + key + " "
+            )) {
+
+                const wordCount = key.split(" ").length;
+
+                score = Math.max(
+                    score,
+                    wordCount * 10 + key.length
+                );
+            }
+        }
+
+        if (score > bestScore) {
+
+            bestScore = score;
+            bestTopic = topic;
+        }
+    }
+
+    if (bestTopic) {
+
+        return bestTopic.title +
+            "\n\n" + bestTopic.answer;
+    }
+
+    return "Sorry! I couldn't find an answer " +
+        "to your question.\n\n" +
+        "Try asking about fees, courses, faculty, " +
+        "sports, hostels, placements, AI labs, " +
+        "certificates or college facilities.";
+}
+
+
+// Send message (real-time Gemini AI with local FAQ fallback)
+async function sendMessage() {
+
+    const question = userInput.value.trim();
+
+    if (!question || sendBtn.disabled) {
+        return;
+    }
+
+    addMessage(question, "user");
+    userInput.value = "";
+    sendBtn.disabled = true;
+
+    const thinkingBubble = addMessage(
+        "Thinking...",
+        "bot",
+        "thinking"
+    );
+
+    let replyText = "";
+
+    try {
+        const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: question,
+                history: chatHistory
+            })
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.reply) {
+            replyText = data.reply;
+            chatHistory.push({ role: "user", text: question });
+            chatHistory.push({ role: "model", text: replyText });
+        } else if (data.code === "NO_API_KEY") {
+            replyText = getAnswer(question) +
+                "\n\n(Tip: Put your Gemini API key in gemini_key.txt next to server.py, then restart the server.)";
+        } else {
+            replyText = data.error ||
+                "Sorry, Gemini AI returned an error.";
+        }
+    } catch {
+        replyText = getAnswer(question);
+    }
+
+    thinkingBubble.classList.remove("thinking");
+    thinkingBubble.textContent = replyText;
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    sendBtn.disabled = false;
+    userInput.focus();
+}
+
+
+// Handle form submission
+document.getElementById("chatForm")
+    .addEventListener("submit", function(event) {
+
+        event.preventDefault();
+
+        sendMessage();
+    });
+
+
+// =========================================
+// COLLEGE TOPIC DROPDOWN
+// =========================================
+
+for (const [key, topic] of Object.entries(collegeInfo)) {
+
+    const option = document.createElement("option");
+
+    option.value = key;
+
+    option.textContent = topic.title;
+
+    topicSelect.appendChild(option);
+}
+
+topicSelect.addEventListener("change", function() {
+
+    const selected = collegeInfo[this.value];
+
+    if (!selected) {
+        return;
+    }
+
+    addMessage(selected.title, "user");
+
+    addMessage(selected.answer, "bot");
+
+    chatHistory.push({ role: "user", text: selected.title });
+    chatHistory.push({ role: "model", text: selected.answer });
+
+    this.value = "";
+});
+
+
+// =========================================
+// CLEAR CHAT
+// =========================================
+
+document.getElementById("clearBtn")
+    .addEventListener("click", function() {
+
+        chatMessages.replaceChildren();
+        chatHistory = [];
+
+        addMessage(
+            "Hello! Welcome to the College FAQ Chatbot.\n" +
+            "How can I help you today?",
+            "bot"
+        );
+    });
+
+
+// =========================================
+// DARK MODE
+// =========================================
+
+document.getElementById("themeBtn")
+    .addEventListener("click", function() {
+
+        document.body.classList.toggle("dark");
+
+        const isDark =
+            document.body.classList.contains("dark");
+
+        this.textContent = isDark
+            ? "☀️ Light Mode"
+            : "🌙 Dark Mode";
+    });
+
+
+// =========================================
+// WELCOME MESSAGE
+// =========================================
+
+addMessage(
+    "Hello! 👋 Welcome to College FAQ Chatbot!\n\n" +
+    "I can help you find information about:\n" +
+    "• Fees and payment dates\n" +
+    "• Courses and faculty\n" +
+    "• Placements and transport\n" +
+    "• Hostel and library\n" +
+    "• Sports and cultural events\n" +
+    "• AI labs and other laboratories\n" +
+    "• Student clubs and certificates\n\n" +
+    "Ask your question below!",
+    "bot"
+);
+
+</script>
+
+</body>
+</html>
