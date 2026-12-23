@@ -24,7 +24,7 @@ KEY_FILE = BASE_DIR / "gemini_key.txt"
 
 def load_gemini_api_key() -> str:
     env_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if env_key and env_key != "YOUR_GEMINI_API_KEY_HERE":
+    if env_key and env_key != "AQ.Ab8RN6LjLEZfJ0i4AiDvDixl74Bkf_tr5q83R-crHfOG1csuJw":
         return env_key
     if KEY_FILE.is_file():
         for line in KEY_FILE.read_text(encoding="utf-8").splitlines():
